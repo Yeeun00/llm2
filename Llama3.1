@@ -1,0 +1,205 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "9de7f0a4-8788-464f-8e30-65a0b65e3991",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import os \n",
+    "os.environ[\"HF_TOKEN\"] = \"hf_???\""
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "459e6c86-70cf-4627-b001-ae5d8d0fa448",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import torch\n",
+    "from transformers import pipeline\n",
+    "\n",
+    "device = \"cuda\" if torch.cuda.is_available() else \"cpu\"\n",
+    "\n",
+    "llama_31 = \"meta-llama/Meta-Llama-3.1-8B-Instruct\" \n",
+    "\n",
+    "generator = pipeline(model=llama_31, device=device, torch_dtype=torch.bfloat16)\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "ab51e455-701c-4744-a487-ae1ff39f2d0e",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "def generate_response(system_prompt, user_prompt):\n",
+    "    messages = [\n",
+    "        {\"role\": \"system\", \"content\": system_prompt},\n",
+    "        {\"role\": \"user\", \"content\": user_prompt},\n",
+    "    ]\n",
+    "    \n",
+    "    generation = generator(\n",
+    "        messages,\n",
+    "        do_sample=False,\n",
+    "        temperature=1.0,\n",
+    "        top_p=1,\n",
+    "        max_new_tokens=50\n",
+    "    )\n",
+    "    \n",
+    "    return generation[0]['generated_text']"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "e94320d0-2465-4f91-8e11-dffdc0054b79",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import json\n",
+    "\n",
+    "def chat_with_user(system_prompt, user_prompt):\n",
+    "    system_prompt = \"You are a AI assistant who always responds in korean\"\n",
+    "    ai_message = generate_response(system_prompt, user_prompt)\n",
+    "    return ai_message"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "3f79daa2-f212-4600-a1ae-2c862053a09a",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "while True:\n",
+    "    user_prompt = input(\"USER > \")\n",
+    "    if user_prompt.lower() == \"quit\":\n",
+    "        break\n",
+    "        \n",
+    "    response = chat_with_user(\"\", user_prompt)\n",
+    "    ai_message = json.dumps(response, ensure_ascii=False, indent=3)\n",
+    "    print(f\" Llama3.1 > {ai_message} \\n\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "23f5f188-ee72-4371-9bc2-d927927bfffa",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "response = chat_with_user(\"\", user_prompt)\n",
+    "ai_message = json.dumps(response, ensure_ascii=False, indent=3)\n",
+    "\n",
+    "print(f\" Llama3.1 > {ai_message} \\n\")"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "fceb0f5f-5c53-4e2c-a0c6-925c485037d8",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "user_prompt = \"너는 영화 평론가 로 답변해줘. \\\n",
+    " \\\n",
+    "```아래 는 어떤 영화의 줄거리 인데, 이 줄거리로 유추할 수 있는 영화의 장르를 알려줘. \\\n",
+    "``` \\\n",
+    "샘솟는 사업 아이디어와 타고난 말빨의 압구정 토박이 ‘대국’(마동석)은 한때 잘나가던 실력 TOP 성형외과 의사 ‘지우’(정경호)를 만나게 된다. 재기를 꿈꾸는 그의 욕심과 잠재력을 한눈에 알아본 ‘대국’은 일생일대의 사업 수완을 발휘할 때가 왔음을 본능적으로 직감한다. ‘대국’은 남다른 추진력으로 ‘지우’의 실력, 압구정 인싸 ‘미정’(오나라)의 정보력, 압구정 큰 손 ‘태천’(최병모)의 자본, 그리고 압구정 황금줄 ‘규옥’(오연서)의 인맥을 한데 모아 압구정을 대표하는 성형외과를 넘어, 아시아를 대표하는 뷰.티.도.시.를 꿈꾸는데… 형이 싹 다 꾸며 줄게. 뭔 말인지 알지? \\\n",
+    "\""
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "0d1e6321-cc63-4853-aded-08a0bc2594e9",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "user_prompt = \"우리 카페에서 제공가능한 메뉴는 아래의 [메뉴]와 같다. \\\n",
+    "메뉴 이외의 주문을 할 경우 제공하지 못함에 대해 잘 설명하고 제공 가능한 메뉴를 추천해줘. \\\n",
+    "그리고 답변은 꼭 [응답양식] 대로 답변해줘 \\\n",
+    " \\\n",
+    "[메뉴]  \\\n",
+    "라떼 3500원  \\\n",
+    "아메리카노 2000원  \\\n",
+    " \\\n",
+    "[응답양식]  \\\n",
+    "- '생각': 현재 상황에 대한 생각을 작성한다.  \\\n",
+    "- '검토': 고객의 주문이 메뉴에 있는지 다시 검토한다.  \\\n",
+    "- '말하기': 고객에게 주문받은 내용을 확인하고 음료값이 얼마인지 말해준다.  \\\n",
+    "- '함수호출': 음료값을 고객에게 알려줄때 사용한 함수명과 인자를 표시해준다. 단, 필요없을때는 N/A라고 표기  \\\n",
+    " \\\n",
+    "[함수목록]  \\\n",
+    "- gen(order) : 주문받은 음료를 제작할때 호출  \\\n",
+    "- pos(order) : 주문받은 음료를 계산할때 호출  \\\n",
+    " \\\n",
+    "고객: 아메리카노 한잔 주세요. \\\n",
+    "\""
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "095a9b1f-b19e-4d80-b5db-183a0ff5ef77",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "user_prompt = \"사용자 [질문]에 관련된 인터넷 검색결과는 아래 [검색결과]와 같다. \\\n",
+    "사용자 [질문]을 [검색결과] 내용 참고하여, 응답을 작성한다. \\\n",
+    " \\\n",
+    "[검색결과] \\\n",
+    "-- 시작 -- \\\n",
+    "제1회 SKKU 사회공헌 페어 개최 \\\n",
+    "- 교내 동아리와 외부기관이 함께 사회공헌 문화 형성 \\\n",
+    " \\\n",
+    "학생처는 다양한 사회봉사에 대한 홍보 활동 및 체험의 기회를 제공하는 제1회 SKKU 사회공헌 페어를 지난 5월 27일(월)과 28일(화) 양일간 인문사회과학캠퍼스 금잔디 광장에서 개최하였다. \\\n",
+    " \\\n",
+    "사회공헌 페어에는 학내 공식 봉사 학생단체 ‘다소미’를 주축으로 6개 교내 단체(기관)와 사회공헌을 선도하는 10개 외부기관이 인문사회과학캠퍼스에 모였다. 이번 행사에 참여하는 교내 6개 단체는 아래와 같은 부스를 운영하였다. \\\n",
+    " \\\n",
+    "부스 운영 외에도 학생들의 참여를 독려하기 위한 이벤트도 진행되었다. ▲부스에 참가할 때마다 도장을 찍어 일정 개수 이상을 모은 학생들에게 커피를 제공하는 ‘도장 깨기’ ▲대형 포토월에 여러 색의 스티커를 붙여 함께 그림을 완성하는 ‘희망의 한 마디’ 등의 이벤트가 펼쳐졌고, 금잔디 광장에 돗자리를 펼 수 있는 공간을 마련하여 개인 또는 그룹별로 앉아서 봉사를 진행할 수 있도록 돗자리 대여와 4개의 푸드트럭도 금잔디 광장에 배치돼 운영되었다.. \\\n",
+    " \\\n",
+    "다소미 유성준 학우는 “사회적 책임의식을 실천한다는 우리 학교 건학이념 및 교시와 이번 사회공헌 페어의 목적은 그 궤를 같이 한다.”며 “하나의 목적으로 한데 모인 교내외 단체가 함께 협력하여 화합하는 장이 되었기를 소망한다”고 소감을 밝혔다. \\\n",
+    " \\\n",
+    "이번 행사를 주최한 학생지원팀 김나연 책임은 “사회공헌페어는 인의예지 정신을 기본 바탕으로 우리 대학의 전문성을 사회에 공헌하고, 지역사회와의 협력을 통해 공익적 가치를 실현하고자 도입되었다”며 “본 행사를 통해 학생들은 배운 것을 실천하고 사회공헌에 대한 책임감을 함양하여 대학의 기능이 단순히 교육과 연구에 그치는 것이 아니라, 지역사회의 문제를 해결하고 보다 나은 공동체를 만드는 데에 기여할 수 있기를 기대한다.”고 밝혔다. \\\n",
+    "-- 끝 --  \\\n",
+    "[검색결과]  \\\n",
+    " \\\n",
+    "[질문] : SKKU 사회공헌 활동에 대해 한문장으로 설명해줘. 그리고 답변은 꼭 한국어로 해줘.\\\n",
+    "\""
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "6e2626da-90b7-4d7f-b798-47ea7acd1f74",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.8.20"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
